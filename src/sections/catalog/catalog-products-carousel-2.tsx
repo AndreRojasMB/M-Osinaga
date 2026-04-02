@@ -1,8 +1,10 @@
+
+
 // 1) Librerías externas
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 
-// 2) MUI (orden que le gusta al linter)
+// 2) MUI
 import Box, { type BoxProps } from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -12,6 +14,7 @@ import Typography from '@mui/material/Typography';
 
 // ----------------------------------------------------------------------
 
+// ✅ Recomendado en Vite: si está en /public/assets/... se referencia así:
 const products = [
   {
     id: 'int-30-60',
@@ -39,9 +42,24 @@ const products = [
   },
 ];
 
+const DRAG_THRESHOLD = 10; // px (evita click accidental)
+const RESUME_AUTOSCROLL_MS = 700;
+
+// Auto-scroll (base)
+const BASE_SPEED = 0.8; // velocidad normal
+const IDLE_SPEED = 1.35; // velocidad cuando el usuario no interactúa
+const IDLE_AFTER_MS = 2200; // tiempo sin interacción para acelerar
+
+// Apple feel (lerp)
+const LERP = 0.10; // 0.08–0.14 recomendado (más alto = más “snappy”)
+
+// ----------------------------------------------------------------------
+
 export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
   const navigate = useNavigate();
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Momentum
   const velocityRef = useRef(0);
   const lastPosRef = useRef(0);
   const lastTimeRef = useRef(0);
@@ -53,23 +71,43 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
   const [isAutoScrolling, setIsAutoScrolling] = useState(true);
   const [dragDistance, setDragDistance] = useState(0);
 
-  // Triplicamos los productos para un loop perfecto
+  // ✅ robusto para bloquear click si hubo drag
+  const didDragRef = useRef(false);
+
+  // ✅ interacción / idle
+  const lastInteractionRef = useRef<number>(Date.now());
+  const isPointerInsideRef = useRef(false);
+
+  // ✅ Apple feel (lerp) - target vs actual
+  const targetScrollLeftRef = useRef<number>(0);
+
+  // Triplicamos para loop perfecto
   const triplicatedProducts = [...products, ...products, ...products];
 
   const handleProductClick = (productId: string) => {
-    // Solo navegar si no hubo un drag significativo (threshold de 10px)
-    if (Math.abs(dragDistance) < 10) {
+    if (!didDragRef.current && Math.abs(dragDistance) < DRAG_THRESHOLD) {
       navigate(`/catalogo/${productId}`);
     }
   };
 
-  // Función para aplicar momentum después de soltar el drag
+  const markInteraction = () => {
+    lastInteractionRef.current = Date.now();
+  };
+
+  const stopMomentum = () => {
+    if (momentumAnimationRef.current !== null) {
+      cancelAnimationFrame(momentumAnimationRef.current);
+      momentumAnimationRef.current = null;
+    }
+  };
+
+  // Momentum después de soltar
   const applyMomentum = () => {
     const container = scrollRef.current;
     if (!container) return;
 
-    const friction = 0.95; // Factor de fricción (0.9-0.98 para diferentes sensaciones)
-    const minVelocity = 0.1; // Velocidad mínima antes de detener
+    const friction = 0.95;
+    const minVelocity = 0.1;
 
     const animate = () => {
       const el = scrollRef.current;
@@ -79,132 +117,62 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
 
       if (Math.abs(velocityRef.current) > minVelocity) {
         el.scrollLeft += velocityRef.current;
+
+        // mantener target alineado para que el auto-scroll no “salte”
+        targetScrollLeftRef.current = el.scrollLeft;
+
         momentumAnimationRef.current = requestAnimationFrame(animate);
       } else {
-        // Detener momentum y reactivar auto-scroll
         velocityRef.current = 0;
-        setTimeout(() => {
-          setIsAutoScrolling(true);
-        }, 500);
+        stopMomentum();
+        setTimeout(() => setIsAutoScrolling(true), RESUME_AUTOSCROLL_MS);
       }
     };
 
     animate();
   };
 
-  // Inicio del drag
+  // -------------------------
+  // Mouse drag
+
   const handleMouseDown = (e: React.MouseEvent) => {
     const container = scrollRef.current;
     if (!container) return;
 
-    // Cancelar cualquier momentum activo
-    if (momentumAnimationRef.current !== null) {
-      cancelAnimationFrame(momentumAnimationRef.current);
-      momentumAnimationRef.current = null;
-    }
+    stopMomentum();
+    markInteraction();
 
     e.preventDefault();
     setIsDragging(true);
     setIsAutoScrolling(false);
+
+    didDragRef.current = false;
     setDragDistance(0);
     velocityRef.current = 0;
 
     setStartX(e.clientX);
     setScrollLeft(container.scrollLeft);
+
     lastPosRef.current = e.clientX;
     lastTimeRef.current = Date.now();
 
-    // Bloquear scroll de página
-    document.body.style.overflow = 'hidden';
+    // ✅ no tocar overflow del body (evita “saltos”/scrollbar)
     document.body.style.userSelect = 'none';
   };
 
-  // Movimiento durante el drag
   const handleMouseMove = (e: React.MouseEvent) => {
     const container = scrollRef.current;
     if (!isDragging || !container) return;
 
     e.preventDefault();
+    markInteraction();
 
     const currentTime = Date.now();
     const deltaTime = currentTime - lastTimeRef.current;
     const currentX = e.clientX;
     const deltaX = currentX - startX;
 
-    // Calcular velocidad para el momentum
-    if (deltaTime > 0) {
-      velocityRef.current = ((currentX - lastPosRef.current) / deltaTime) * 16; // Normalizar a ~60fps
-    }
-
-    setDragDistance(deltaX);
-
-    // Scroll directo 1:1 (más preciso)
-    container.scrollLeft = scrollLeft - deltaX;
-
-    lastPosRef.current = currentX;
-    lastTimeRef.current = currentTime;
-  };
-
-  // Finalizar drag
-  const endDrag = () => {
-    if (!isDragging) return;
-
-    setIsDragging(false);
-
-    // Restaurar scroll de página
-    document.body.style.overflow = '';
-    document.body.style.userSelect = '';
-
-    // Aplicar momentum solo si la velocidad es significativa
-    if (Math.abs(velocityRef.current) > 1) {
-      applyMomentum();
-    } else {
-      // Si no hay momentum, reactivar auto-scroll después de un rato
-      setTimeout(() => {
-        setIsAutoScrolling(true);
-      }, 1000);
-    }
-  };
-
-  const handleMouseUp = () => {
-    endDrag();
-  };
-
-  const handleMouseLeave = () => {
-    endDrag();
-  };
-
-  // Soporte para touch (móviles/tablets)
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const container = scrollRef.current;
-    if (!container) return;
-
-    if (momentumAnimationRef.current !== null) {
-      cancelAnimationFrame(momentumAnimationRef.current);
-      momentumAnimationRef.current = null;
-    }
-
-    setIsDragging(true);
-    setIsAutoScrolling(false);
-    setDragDistance(0);
-    velocityRef.current = 0;
-
-    const touch = e.touches[0];
-    setStartX(touch.clientX);
-    setScrollLeft(container.scrollLeft);
-    lastPosRef.current = touch.clientX;
-    lastTimeRef.current = Date.now();
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    const container = scrollRef.current;
-    if (!isDragging || !container) return;
-
-    const touch = e.touches[0];
-    const currentTime = Date.now();
-    const deltaTime = currentTime - lastTimeRef.current;
-    const currentX = touch.clientX;
-    const deltaX = currentX - startX;
+    if (Math.abs(deltaX) > DRAG_THRESHOLD) didDragRef.current = true;
 
     if (deltaTime > 0) {
       velocityRef.current = ((currentX - lastPosRef.current) / deltaTime) * 16;
@@ -213,67 +181,181 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
     setDragDistance(deltaX);
     container.scrollLeft = scrollLeft - deltaX;
 
+    // mantener target en sync
+    targetScrollLeftRef.current = container.scrollLeft;
+
+    lastPosRef.current = currentX;
+    lastTimeRef.current = currentTime;
+  };
+
+  const endDrag = () => {
+    if (!isDragging) return;
+
+    setIsDragging(false);
+    document.body.style.userSelect = '';
+
+    if (Math.abs(velocityRef.current) > 1) {
+      applyMomentum();
+    } else {
+      setTimeout(() => setIsAutoScrolling(true), 1000);
+    }
+  };
+
+  const handleMouseUp = () => endDrag();
+  const handleMouseLeave = () => {
+    // si estaba arrastrando, suelta
+    endDrag();
+
+    // reanuda si el puntero sale
+    isPointerInsideRef.current = false;
+    setIsAutoScrolling(true);
+  };
+
+  const handleMouseEnter = () => {
+    isPointerInsideRef.current = true;
+    // pausa al hover si NO está arrastrando (pro feel)
+    if (!isDragging) setIsAutoScrolling(false);
+  };
+
+  // -------------------------
+  // Touch (pausar al tocar)
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const container = scrollRef.current;
+    if (!container) return;
+
+    stopMomentum();
+    markInteraction();
+
+    setIsDragging(true);
+    setIsAutoScrolling(false);
+
+    didDragRef.current = false;
+    setDragDistance(0);
+    velocityRef.current = 0;
+
+    const touch = e.touches[0];
+    setStartX(touch.clientX);
+    setScrollLeft(container.scrollLeft);
+
+    lastPosRef.current = touch.clientX;
+    lastTimeRef.current = Date.now();
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const container = scrollRef.current;
+    if (!isDragging || !container) return;
+
+    markInteraction();
+
+    const touch = e.touches[0];
+    const currentTime = Date.now();
+    const deltaTime = currentTime - lastTimeRef.current;
+    const currentX = touch.clientX;
+    const deltaX = currentX - startX;
+
+    if (Math.abs(deltaX) > DRAG_THRESHOLD) didDragRef.current = true;
+
+    if (deltaTime > 0) {
+      velocityRef.current = ((currentX - lastPosRef.current) / deltaTime) * 16;
+    }
+
+    setDragDistance(deltaX);
+    container.scrollLeft = scrollLeft - deltaX;
+
+    targetScrollLeftRef.current = container.scrollLeft;
+
     lastPosRef.current = currentX;
     lastTimeRef.current = currentTime;
   };
 
   const handleTouchEnd = () => {
     endDrag();
+    // reanuda después de un ratito
+    setTimeout(() => setIsAutoScrolling(true), RESUME_AUTOSCROLL_MS);
   };
 
-  // Auto-scroll infinito suave (arreglado consistent-return)
+  // -------------------------
+  // Auto-scroll con “Apple feel” (lerp) + aceleración idle + loop perfecto
+
   useEffect(() => {
-    let animationId: number | null = null;
-    const scrollSpeed = 0.8; // Velocidad ajustable
+    let rafId: number | null = null;
 
-    const autoScroll = () => {
-      const scrollContainer = scrollRef.current;
-      if (!scrollContainer || !isAutoScrolling) return;
+    const tick = () => {
+      const el = scrollRef.current;
+      if (!el) return;
 
-      scrollContainer.scrollLeft += scrollSpeed;
+      // loop width
+      const oneSetWidth = el.scrollWidth / 3;
 
-      // Loop infinito - reinicia en 1/3 del ancho total
-      const oneSetWidth = scrollContainer.scrollWidth / 3;
-      const currentScroll = scrollContainer.scrollLeft;
-
-      if (currentScroll >= oneSetWidth * 2) {
-        // Si llegamos al final del tercer set, volvemos al segundo
-        scrollContainer.scrollLeft = oneSetWidth;
-      } else if (currentScroll <= 0) {
-        // Si llegamos antes del primer set, saltamos al segundo
-        scrollContainer.scrollLeft = oneSetWidth;
+      // si todavía no hay ancho, reintenta
+      if (!oneSetWidth || Number.isNaN(oneSetWidth)) {
+        rafId = requestAnimationFrame(tick);
+        return;
       }
 
-      animationId = requestAnimationFrame(autoScroll);
-    };
+      // si auto-scroll está activo, avanza target (no el scroll directo)
+      if (isAutoScrolling && !isDragging) {
+        const now = Date.now();
+        const idle = now - lastInteractionRef.current;
+        const speed = idle > IDLE_AFTER_MS ? IDLE_SPEED : BASE_SPEED;
 
-    if (isAutoScrolling && scrollRef.current) {
-      animationId = requestAnimationFrame(autoScroll);
-    }
-
-    return () => {
-      if (animationId !== null) {
-        cancelAnimationFrame(animationId);
+        targetScrollLeftRef.current += speed;
+      } else {
+        // si no hay autoscroll, que el target siga al scroll actual
+        targetScrollLeftRef.current = el.scrollLeft;
       }
+
+      // ✅ LERP (Apple feel): acercamos scroll actual al target
+      const current = el.scrollLeft;
+      const target = targetScrollLeftRef.current;
+      const next = current + (target - current) * LERP;
+
+      el.scrollLeft = next;
+
+      // ✅ Loop infinito: mantenemos dentro del “set medio”
+      const s = el.scrollLeft;
+
+      if (s >= oneSetWidth * 2) {
+        el.scrollLeft = oneSetWidth + (s - oneSetWidth * 2);
+        targetScrollLeftRef.current = el.scrollLeft;
+      } else if (s <= 0) {
+        el.scrollLeft = oneSetWidth + s;
+        targetScrollLeftRef.current = el.scrollLeft;
+      }
+
+      rafId = requestAnimationFrame(tick);
     };
-  }, [isAutoScrolling]);
 
-  // Inicializar posición en el segundo set
-  useEffect(() => {
-    const container = scrollRef.current;
-
-    if (container) {
-      const initialScroll = container.scrollWidth / 3;
-      container.scrollLeft = initialScroll;
-    }
+    rafId = requestAnimationFrame(tick);
 
     return () => {
-      document.body.style.overflow = '';
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [isAutoScrolling, isDragging]);
+
+  // -------------------------
+  // ✅ Auto-scroll arranca al cargar (fix + requestAnimationFrame x2)
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    setIsAutoScrolling(true);
+    lastInteractionRef.current = Date.now();
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const oneSetWidth = el.scrollWidth / 3;
+        el.scrollLeft = oneSetWidth;
+        targetScrollLeftRef.current = el.scrollLeft;
+      });
+    });
+
+    return () => {
       document.body.style.userSelect = '';
-      if (momentumAnimationRef.current !== null) {
-        cancelAnimationFrame(momentumAnimationRef.current);
-      }
+      stopMomentum();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -282,7 +364,8 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
       sx={{
         bgcolor: '#19304e',
         py: { xs: 6, md: 10 },
-        overflow: 'hidden',
+        overflowX: 'hidden',
+        overflowY: 'visible',
         ...sx,
       }}
       {...other}
@@ -301,10 +384,11 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
           Intercambiadores de calor
         </Typography>
 
-        {/* Carousel Container */}
         <Box
           sx={{
             position: 'relative',
+            overflow: 'visible',
+
             '&::before': {
               content: '""',
               position: 'absolute',
@@ -331,6 +415,7 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
         >
           <Box
             ref={scrollRef}
+            onMouseEnter={handleMouseEnter}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
@@ -342,21 +427,18 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
               display: 'flex',
               gap: 3,
               overflowX: 'auto',
-              overflowY: 'hidden',
-              scrollBehavior: isDragging ? 'auto' : 'smooth',
+              overflowY: 'visible',
+              py: 2, // ✅ evita que el hover se “corte” arriba
+
+              scrollBehavior: isDragging ? 'auto' : 'auto', // lerp ya suaviza: mejor no pelear con smooth
               cursor: isDragging ? 'grabbing' : 'grab',
               userSelect: 'none',
-              touchAction: 'pan-y pinch-zoom', // Permite scroll vertical pero controla el horizontal
+              touchAction: 'pan-y pinch-zoom',
               WebkitOverflowScrolling: 'touch',
-              // Ocultar scrollbar
-              '&::-webkit-scrollbar': {
-                display: 'none',
-              },
+
+              '&::-webkit-scrollbar': { display: 'none' },
               msOverflowStyle: 'none',
               scrollbarWidth: 'none',
-              WebkitUserSelect: 'none',
-              MozUserSelect: 'none',
-              msUserSelect: 'none',
             }}
           >
             {triplicatedProducts.map((product, index) => (
@@ -369,13 +451,15 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
                   flexShrink: 0,
                   bgcolor: '#BBCCE2',
                   borderRadius: 4,
-                  transition: isDragging ? 'none' : 'all 0.3s ease',
+                  transition: isDragging ? 'none' : 'transform 260ms ease, box-shadow 260ms ease',
                   cursor: isDragging ? 'grabbing' : 'pointer',
+
                   '&:hover': {
-                    transform: isDragging ? 'none' : 'translateY(-12px)',
-                    boxShadow: isDragging ? 'none' : '0 16px 32px rgba(0, 0, 0, 0.2)',
+                    transform: isDragging ? 'none' : 'translateY(-10px)',
+                    boxShadow: isDragging ? 'none' : '0 18px 38px rgba(0,0,0,0.22)',
                   },
-                  // Prevenir selección de contenido
+
+                  // mientras arrastras no clickeas
                   '& *': {
                     pointerEvents: isDragging ? 'none' : 'auto',
                   },
@@ -393,6 +477,7 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
                     pointerEvents: 'none',
                   }}
                 />
+
                 <CardContent
                   sx={{
                     bgcolor: '#faf7f2',
@@ -401,20 +486,22 @@ export function CatalogProductsCarousel2({ sx, ...other }: BoxProps) {
                   }}
                 >
                   <Typography
-                    variant="h6"
+                    variant="h4"
                     sx={{
                       color: '#19304e',
                       fontWeight: 600,
-                      fontSize: '1.2rem',
+                      fontSize: '1.5rem',
                       userSelect: 'none',
                     }}
                   >
                     {product.name}
                   </Typography>
+
                   <Typography
                     variant="body2"
                     sx={{
                       color: '#385882',
+                      fontSize: '1.2rem',
                       mt: 0.5,
                       userSelect: 'none',
                     }}

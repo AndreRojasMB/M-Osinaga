@@ -1,6 +1,5 @@
 import type { BoxProps } from '@mui/material/Box';
-
-import Box from '@mui/material/Box';
+import BackgroundSection from "../../components/BackgroundSection";
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 
@@ -8,12 +7,12 @@ import Typography from '@mui/material/Typography';
 
 export function CatalogHero({ sx, ...other }: BoxProps) {
   return (
-    <Box
+    <BackgroundSection
+      variant="hero"
       sx={{
         minHeight: '40vh',
         display: 'flex',
         alignItems: 'center',
-        bgcolor: '#19304e',
         pt: { xs: 12, md: 15 },
         pb: { xs: 6, md: 8 },
         ...sx,
@@ -38,6 +37,7 @@ export function CatalogHero({ sx, ...other }: BoxProps) {
         >
           CATÁLOGO
         </Typography>
+
         <Typography
           sx={{
             fontSize: { xs: '1rem', md: '2rem' },
@@ -46,9 +46,9 @@ export function CatalogHero({ sx, ...other }: BoxProps) {
             animation: 'fadeInUp 0.8s ease-out 0.2s backwards',
           }}
         >
-          Conoce toda la maquinaria que fabricamos
+          Conoce la maquinaria que fabricamos
         </Typography>
       </Container>
-    </Box>
+    </BackgroundSection>
   );
 }

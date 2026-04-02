@@ -23,6 +23,7 @@ export default defineConfig({
       },
     }),
   ],
+
   resolve: {
     alias: [
       {
@@ -31,6 +32,15 @@ export default defineConfig({
       },
     ],
   },
-  server: { port: PORT, host: true },
-  preview: { port: PORT, host: true },
+
+  server: {
+    port: PORT,
+    host: true,
+    allowedHosts: true, // ✅ Vite 6: permite cualquier host (Cloudflare Tunnel)
+  },
+
+  preview: {
+    port: PORT,
+    host: true,
+  },
 });

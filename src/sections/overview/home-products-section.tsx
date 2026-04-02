@@ -21,7 +21,7 @@ const waterProducts = [
 ];
 
 const saunaProducts = [
-  { iconSrc: '/assets/images/icon/IM1.jpeg', label: 'Pino Americano' },
+  { iconSrc: '/assets/images/machine/cabina-personal-sauna.png', label: 'Pino Americano' },
   { iconSrc: '/assets/images/icon/IM2.jpeg', label: 'Pino Canadiense' },
   { iconSrc: '/assets/images/icon/IM3.jpeg', label: 'Hemlock' },
 ];

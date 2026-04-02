@@ -9,10 +9,10 @@ import Typography from '@mui/material/Typography';
 
 const contactInfo = [
     {
-    icon: '📞',
-    label: 'Teléfono',
-    value: '+51 997 425 196',
-    link: 'tel:+51997425196',
+    icon: '/assets/images/icon/youtube.png',
+    label: 'YouTube',
+    value: 'YouTube',
+    link: 'https://www.youtube.com/@MaquinariasOsinaga',
   },
   {
     icon: '/assets/images/icon/correo-electronico.png',
@@ -27,7 +27,7 @@ const contactInfo = [
     link: 'https://www.instagram.com/maquinariasosinaga/',
   },
   {
-    icon: '/assets/images/icon/tik-tok.png',
+    icon: '/assets/images/icon/tiktok-2.png',
     label: 'TikTok',
     value: 'Tiktok',
     link: 'https://www.tiktok.com/@maquinariasosinaga/',
@@ -35,7 +35,7 @@ const contactInfo = [
   {
     icon: '/assets/images/icon/locacion.png',
     label: 'Ubicación',
-    value: 'Calle Las Retamas 260\nSalamanca, Ate - Lima\nPerú',
+    value: 'Calle Las Retamas 260 Salamanca, Ate - Lima Perú',
     link: 'https://maps.google.com/?q=Calle+Las+Retamas+260+Salamanca+Ate+Lima+Peru',
   },
 ];
@@ -132,7 +132,7 @@ export function HomeContactSection({ sx, ...other }: BoxProps) {
                   lineHeight: 1.3,
                 }}
               >
-                Hagámos tu
+                Hagámos realidad
               </Typography>
               <Typography
                 sx={{
@@ -142,7 +142,7 @@ export function HomeContactSection({ sx, ...other }: BoxProps) {
                   lineHeight: 1.3,
                 }}
               >
-                proyecto realidad
+                tu proyecto 
               </Typography>
             </Box>
           </Box>
@@ -249,7 +249,7 @@ export function HomeContactSection({ sx, ...other }: BoxProps) {
                 sx={{
                   color: '#faf7f2',
                   mb: 2,
-                  fontSize: '1rem',
+                  fontSize: { xs: '1.5rem', md: '2rem' },
                 }}
               >
                 Comunícate ahora:

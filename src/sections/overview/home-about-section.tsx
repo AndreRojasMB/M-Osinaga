@@ -36,7 +36,6 @@ export function HomeAboutSection({ sx, ...other }: BoxProps) {
   const [hasAnimated, setHasAnimated] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
 
-  // Animación del contador cuando la sección es visible
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -50,9 +49,7 @@ export function HomeAboutSection({ sx, ...other }: BoxProps) {
       { threshold: 0.3 }
     );
 
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
+    if (sectionRef.current) observer.observe(sectionRef.current);
 
     return () => observer.disconnect();
   }, [hasAnimated]);
@@ -81,11 +78,12 @@ export function HomeAboutSection({ sx, ...other }: BoxProps) {
       component="section"
       id="nosotros"
       sx={{
-        minHeight: '100vh',
+        // ✅ antes: minHeight: '100vh' (causaba hueco)
         display: 'flex',
         alignItems: 'center',
         bgcolor: '#19304e',
-        py: { xs: 8, md: 12 },
+        // ✅ menos padding vertical para que no se sienta “vacío”
+        py: { xs: 6, md: 8 },
         ...sx,
       }}
       {...other}
@@ -97,7 +95,8 @@ export function HomeAboutSection({ sx, ...other }: BoxProps) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-start',
-            mb: { xs: 6, md: 8 },
+            // ✅ antes: mb { xs: 6, md: 8 }
+            mb: { xs: 4, md: 5 },
             gap: { xs: 2, md: 4 },
             animation: 'fadeInUp 0.8s ease-out',
             '@keyframes fadeInUp': {
@@ -139,6 +138,7 @@ export function HomeAboutSection({ sx, ...other }: BoxProps) {
             >
               + {counter}
             </Typography>
+
             <Typography
               sx={{
                 fontSize: { xs: '0.95rem', sm: '1.05rem', md: '1.2rem', lg: '1.35rem' },
@@ -189,7 +189,6 @@ export function HomeAboutSection({ sx, ...other }: BoxProps) {
                 },
               }}
             >
-              {/* Icono como imagen dentro del círculo */}
               <Box
                 sx={{
                   width: 70,

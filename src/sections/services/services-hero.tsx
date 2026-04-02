@@ -65,7 +65,7 @@ export function ServicesHero({ sx, ...other }: BoxProps) {
               animation: 'fadeInUp 0.8s ease-out 0.2s backwards',
             }}
           >
-            Brindamos soluciones integrales desde la asesoría hasta el mantenimiento de tus equipos
+            Brindamos soluciones integrales desde la asesoría, fabricación, instalación y mantenimiento de tus equipos
           </Typography>
 
           {/* Stats */}
