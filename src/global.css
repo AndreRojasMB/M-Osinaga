@@ -8,14 +8,13 @@
 @import '@fontsource/barlow/600.css';
 @import '@fontsource/barlow/700.css';
 @import '@fontsource/barlow/800.css';
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=League+Spartan:wght@400;500;600;700&display=swap');
 
 /** **************************************
 * Plugins
 *************************************** */
 /* scrollbar */
 @import './components/scrollbar/styles.css';
-/* Importar fuentes */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=League+Spartan:wght@400;500;600;700&display=swap');
 
 /* chart */
 @import './components/chart/styles.css';
@@ -27,8 +26,6 @@ html {
   height: 100%;
   -webkit-overflow-scrolling: touch;
 }
-/* Importar fuentes */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=League+Spartan:wght@400;500;600;700&display=swap');
 
 /* Aplicar fuente base */
 body {

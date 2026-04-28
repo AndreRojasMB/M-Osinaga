@@ -1,16 +1,15 @@
 import 'src/global.css';
 
+import gsap from 'gsap';
+import Lenis from 'lenis';
 import { useEffect } from 'react';
-
-import Fab from '@mui/material/Fab';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 import { usePathname } from 'src/routes/hooks';
 
 import { ThemeProvider } from 'src/theme/theme-provider';
 
-import { Iconify } from 'src/components/iconify';
-
-// ----------------------------------------------------------------------
+gsap.registerPlugin(ScrollTrigger);
 
 type AppProps = {
   children: React.ReactNode;
@@ -18,35 +17,10 @@ type AppProps = {
 
 export default function App({ children }: AppProps) {
   useScrollToTop();
+  useSmoothScroll();
 
-  const githubButton = () => (
-    <Fab
-      size="medium"
-      aria-label="Github"
-      href="https://github.com/minimal-ui-kit/material-kit-react"
-      sx={{
-        zIndex: 9,
-        right: 20,
-        bottom: 20,
-        width: 48,
-        height: 48,
-        position: 'fixed',
-        bgcolor: 'grey.800',
-      }}
-    >
-      <Iconify width={24} icon="socials:github" sx={{ '--color': 'white' }} />
-    </Fab>
-  );
-
-  return (
-    <ThemeProvider>
-      {children}
-      {githubButton()}
-    </ThemeProvider>
-  );
+  return <ThemeProvider>{children}</ThemeProvider>;
 }
-
-// ----------------------------------------------------------------------
 
 function useScrollToTop() {
   const pathname = usePathname();
@@ -54,6 +28,35 @@ function useScrollToTop() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+
+  return null;
+}
+
+function useSmoothScroll() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+
+    const lenis = new Lenis({
+      duration: 1.08,
+      easing: (time) => Math.min(1, 1.001 - 2 ** (-10 * time)),
+      smoothWheel: true,
+    });
+
+    const updateLenis = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(updateLenis);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(updateLenis);
+      lenis.destroy();
+    };
+  }, []);
 
   return null;
 }

@@ -1,5 +1,7 @@
 import Box from '@mui/material/Box';
 
+import BackgroundSection from 'src/components/BackgroundSection';
+
 import { HomeNavbar } from '../home-navbar';
 import { HomeFooter } from '../home-footer';
 import { WhatsappButton } from '../whatsapp-button';
@@ -14,11 +16,17 @@ export function HomepageView() {
   return (
     <Box>
       <HomeNavbar />
-      <HomeHeroSection />
-      <HomeAboutSection />
-      <HomeProductsSection />
-      <HomeContactSection />
-      <HomeFooter />
+
+      <BackgroundSection variant="hero" sx={{ py: 0 }}>
+        <Box>
+          <HomeHeroSection />
+          <HomeAboutSection />
+          <HomeProductsSection />
+          <HomeContactSection />
+          <HomeFooter />
+        </Box>
+      </BackgroundSection>
+
       <WhatsappButton phoneNumber="51997425196" />
     </Box>
   );
